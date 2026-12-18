@@ -2413,6 +2413,8 @@ const Score={ctx:null,gain:null,amb:null,timer:null,mood:null,next:0,step:0,ambN
     if(L[k])L[k]();}
 };
 
+/* background music switched off – the room plays only sound effects and voices */
+Music.on=false;Music.start=function(){};Score.play=function(mood){this.mood=mood;};
 /* ================= STORY FILM (plays after "Start mission", before the team registers) ================= */
 const Story=(()=>{
   const K="#2b1a12",S3='stroke="'+K+'" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
@@ -2600,13 +2602,12 @@ function setBar(mode){
   if(!S||mode==="start"||mode==="teacher"){st.innerHTML="";return;}
   const keys=Array.from({length:NFRAG},(_,i)=>'<span class="'+(S.frags[i]?"on":"")+'">'+esc(S.frags[i]||"")+"</span>").join("");
   st.innerHTML='<div class="keys" title="Code letters" aria-label="Code letters: '+esc(S.frags.join(" "))+'">'+keys+'</div><div class="stat wanted" title="Sir Reginald – how much is exposed"><small>EXPOSED</small> '+Array.from({length:5},(_,i)=>'<i class="'+(i<Math.ceil(solvedMain()/NMAIN*5)?"on":"")+'">★</i>').join("")+'</div><div class="stat hide-s">Team <b>'+esc(S.team)+'</b></div><div class="stat pts"><b id="pts">'+totalPts()+'</b> pts</div><div class="stat timer" id="timer"><span id="tLbl">Time</span> <b id="clock"></b></div>'+
-  '<button class="tog tenses" data-cmp title="Sir Reginald\'s 8 tricks – free help">🧰 Tricks</button><button class="tog verbs" data-verbs title="Word list with German meanings – free help">📖 Words</button><span class="togs"><button class="tog" id="tMusic" aria-pressed="'+Music.on+'" title="Music">♪<span class="lbl"> Music</span></button><button class="tog" id="tSfx" aria-pressed="'+Sfx.on+'" title="Sound effects">🔊<span class="lbl"> Sound</span></button><button class="tog" id="tVoice" aria-pressed="'+Voice.on+'" title="Voice">🗣<span class="lbl"> Voice</span></button>'+
+  '<button class="tog tenses" data-cmp title="Sir Reginald\'s 8 tricks – free help">🧰 Tricks</button><button class="tog verbs" data-verbs title="Word list with German meanings – free help">📖 Words</button><span class="togs"><button class="tog" id="tSfx" aria-pressed="'+Sfx.on+'" title="Sound effects">🔊<span class="lbl"> Sound</span></button><button class="tog" id="tVoice" aria-pressed="'+Voice.on+'" title="Voice">🗣<span class="lbl"> Voice</span></button>'+
   (FS.ok()?'<button class="tog fs" id="tFs" title="Full screen">⛶<span class="lbl"> Full screen</span></button>':"")+(mode==="game"&&S.view!=="finish"?'<button class="tog end" id="tEnd" title="End game">⏹<span class="lbl"> End game</span></button>':"")+"</span>";
   const tf=$("#tFs");if(tf)tf.onclick=()=>FS.toggle();
   const te=$("#tEnd");if(te)te.onclick=askEnd;
   $("#tVoice").onclick=e=>{Voice.on=!Voice.on;if(!Voice.on)Voice.stop();e.currentTarget.setAttribute("aria-pressed",Voice.on);};
   $("#tSfx").onclick=e=>{Sfx.on=!Sfx.on;e.currentTarget.setAttribute("aria-pressed",Sfx.on);};
-  $("#tMusic").onclick=e=>{Music.on=!Music.on;if(Music.on){Sfx.ac();Music.start();}else Music.stop();e.currentTarget.setAttribute("aria-pressed",Music.on);};
   updClock();
 }
 let lastAlarm=0;
