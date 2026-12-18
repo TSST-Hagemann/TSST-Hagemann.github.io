@@ -311,7 +311,7 @@
 <div class="sky" id="sky" aria-hidden="true"></div>
 <div class="wrap">
   <div class="top"><a class="back" href="/academy/#skills" id="backLink">← Lerngalaxie Academy</a>
-    <div class="stats"><span class="stat" id="stStreak" title="Tage am Stück geübt">🔥 0</span><button class="stat stbtn" id="stXp" type="button" title="Tagesziel & Aussprache einstellen">⭐ 0/30 <span class="bar"><i></i></span></button><span class="stat" id="stWords" title="sicher gelernte Wörter">🧠 0</span><button class="stat stbtn" id="stVoice" type="button" title="Aussprache: British oder American">🇬🇧 British</button><button class="pill bgm" id="bgmBtn" type="button" aria-pressed="true" title="Hintergrundmusik an/aus"><span class="eq" aria-hidden="true"><b></b><b></b><b></b></span>Musik</button></div></div>
+    <div class="stats"><span class="stat" id="stStreak" title="Tage am Stück geübt">🔥 0</span><button class="stat stbtn" id="stXp" type="button" title="Tagesziel & Aussprache einstellen">⭐ 0/30 <span class="bar"><i></i></span></button><span class="stat" id="stWords" title="sicher gelernte Wörter">🧠 0</span><span class="stat" id="stVoice" title="Aussprache: British English">🇬🇧 British</span></div></div>
 
   <!-- ================= START ================= -->
   <section id="vHome">
@@ -443,64 +443,13 @@ function addXp(n) {
   save(); stats();
 }
 
-/* ---------- Hintergrundmusik: derselbe Sphärenklang wie in der Lerngalaxie Academy, standardmäßig an ---------- */
-let ac = null, bus = null, verb = null, bgmTimers = [], bgmOn = false, duckT = 0;
-let bgmWanted = (() => { try { return localStorage.getItem("aca-voc-bgm") !== "0"; } catch (e) { return true; } })();
-function audioCtx() {
-  if (!ac) {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-    ac = new AC(); bus = ac.createGain(); bus.gain.value = 0; bus.connect(ac.destination);
-    verb = ac.createConvolver(); const len = ac.sampleRate * 3, ir = ac.createBuffer(2, len, ac.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
-    verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = .6; verb.connect(vg).connect(bus);
-  }
-  if (ac.state === "suspended") ac.resume();
-  return ac;
-}
-function note(f, t0, dur, vol, type, atk) {
-  const o = ac.createOscillator(), g = ac.createGain(); o.type = type || "sine"; o.frequency.value = f;
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + (atk || .01)); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
-  o.connect(g); g.connect(bus); g.connect(verb); o.start(t0); o.stop(t0 + dur + .05);
-}
-const CHORDS = [[523.25, 659.25, 783.99], [493.88, 587.33, 783.99], [523.25, 659.25, 880], [523.25, 698.46, 880]];
-const BELLS = [1046.5, 1174.66, 1318.5, 1567.98, 1760, 2093];
-const BGV = .8;
-function startBgm() {
-  if (bgmOn || !audioCtx()) return; bgmOn = true;
-  const t = ac.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(BGV, t + 1.5);
-  let ci = 0, bi = 2;
-  const chord = () => { if (!bgmOn) return; const t0 = ac.currentTime;
-    CHORDS[ci].forEach((f, k) => note(f, t0 + k * .18, 7, .011, "sine", 2.4));
-    CHORDS[ci].forEach((f, k) => note(f * 2, t0 + .4 + k * .22, 1.4, .007, "triangle", .01));
-    ci = (ci + 1) % CHORDS.length; bgmTimers[0] = setTimeout(chord, 4800); };
-  const bell = () => { if (!bgmOn) return; const t0 = ac.currentTime;
-    bi = Math.max(0, Math.min(BELLS.length - 1, bi + [-2, -1, 1, 1, 2][Math.floor(Math.random() * 5)]));
-    note(BELLS[bi], t0, 1.8, .02, "sine", .006); note(BELLS[bi] * 2, t0, .6, .004, "sine", .004);
-    if (Math.random() < .3) { const j = Math.min(BELLS.length - 1, bi + 1); note(BELLS[j], t0 + .2, 1.6, .016, "sine", .006); }
-    bgmTimers[1] = setTimeout(bell, Math.random() < .2 ? 2600 + Math.random() * 1800 : 700 + Math.random() * 900); };
-  chord(); bgmTimers[1] = setTimeout(bell, 1200);
-}
-function stopBgm() { if (!bgmOn) return; bgmOn = false; bgmTimers.forEach(clearTimeout);
-  const t = ac.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(0, t + .8); }
-/* beim Vorlesen wird die Musik kurz leiser, damit man das Wort gut hört */
-function duck() { if (!bgmOn) return; const t = ac.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(.18, t + .25);
-  clearTimeout(duckT); duckT = setTimeout(() => { if (!bgmOn) return; const t2 = ac.currentTime; bus.gain.cancelScheduledValues(t2); bus.gain.setValueAtTime(bus.gain.value, t2); bus.gain.linearRampToValueAtTime(BGV, t2 + 1.2); }, 2600); }
-const paintBgm = () => { $("bgmBtn").setAttribute("aria-pressed", bgmWanted); $("bgmBtn").title = bgmWanted ? "Musik ausschalten" : "Musik einschalten"; };
-$("bgmBtn").onclick = (e) => { e.stopPropagation(); bgmWanted = !bgmWanted; try { localStorage.setItem("aca-voc-bgm", bgmWanted ? "1" : "0"); } catch (er) {} paintBgm(); bgmWanted ? startBgm() : stopBgm(); };
-paintBgm();
-/* Browser erlauben Ton erst nach dem ersten Tippen – dann startet die Musik automatisch */
-{ const go = (e) => { if (e && e.target && e.target.closest && e.target.closest("#bgmBtn")) return; ["pointerdown", "keydown", "touchstart"].forEach((x) => removeEventListener(x, go, true)); if (bgmWanted) startBgm(); };
-  ["pointerdown", "keydown", "touchstart"].forEach((x) => addEventListener(x, go, true)); }
-addEventListener("pagehide", () => { if (bgmOn) stopBgm(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) stopBgm(); else if (bgmWanted && ac) startBgm(); });
-
 /* ---------- Vorlesen ---------- */
 /* Ton gibt es NUR, wenn jemand bewusst auf 🔊 tippt – oder im eigenen Hör-Training */
 const canSpeak = () => "speechSynthesis" in window;
 const say = (t, slow) => { if (!canSpeak()) { toast("Dein Gerät kann leider nicht vorlesen."); return; }
   try { const txt = String(t).replace(/\s[–-]\s/g, ", ").replace(/\bsth\b\.?/g, "something").replace(/\bsb\b\.?/g, "somebody").replace(/\s*\/\s*/g, ", ");
-    speechSynthesis.cancel(); duck(); const u = new SpeechSynthesisUtterance(txt); u.lang = ST.voice; u.rate = slow ? .6 : .92;
-    const vs = speechSynthesis.getVoices(); const v = vs.find((x) => x.lang === u.lang) || vs.find((x) => x.lang && x.lang.startsWith("en")); if (v) u.voice = v;
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = "en-GB"; u.rate = slow ? .6 : .92;
+    const v = LW.ukVoice(); if (v) u.voice = v; /* immer britisch, natürlichste Stimme des Geräts */
     speechSynthesis.speak(u); } catch (e) {} };
 
 /* ---------- Startseite ---------- */
@@ -1156,9 +1105,9 @@ const obs = new MutationObserver(() => { const o = OWN.find((x) => x.id === PK);
 obs.observe($("pkTitle"), { childList: true });
 
 /* ---------- Einstellungen ---------- */
-const VOICES = [["en-GB", "🇬🇧 British"], ["en-US", "🇺🇸 American"]];
+const VOICES = [["en-GB", "🇬🇧 British"]]; /* nur britisches Englisch (Wunsch Frau Hagemann) */
+ST.voice = "en-GB";
 const paintVoice = () => { $("stVoice").textContent = (VOICES.find((v) => v[0] === ST.voice) || VOICES[0])[1]; };
-$("stVoice").onclick = () => { ST.voice = ST.voice === "en-GB" ? "en-US" : "en-GB"; save(); paintVoice(); S.tap(); toast("Aussprache: " + (ST.voice === "en-GB" ? "🇬🇧 British English" : "🇺🇸 American English")); };
 paintVoice();
 function settingsDlg() {
   const xp = ST.xp[today()] || 0;

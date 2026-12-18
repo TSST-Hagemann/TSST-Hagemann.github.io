@@ -63,7 +63,6 @@
       <div><label class="lab">Niveau</label><div class="chips" id="level"></div></div>
       <div><label class="lab">Länge</label><div class="chips" id="len"></div></div>
       <div><label class="lab">Form</label><div class="chips" id="spk"></div></div>
-      <div><label class="lab">Akzent</label><div class="chips" id="acc"></div></div>
     </div>
     <label class="lab">Prüfungsmodus</label>
     <div class="chips" id="exam"></div>
@@ -117,7 +116,7 @@ function chips(id, opts, key) {
 chips("level", [["A2", "A2"], ["B1", "B1"], ["B2", "B2"], ["C1", "C1"]], "level");
 chips("len", [[1, "ca. 1 Min."], [2, "ca. 2 Min."], [3, "ca. 3 Min."]], "min");
 chips("spk", [[1, "🎙️ Monolog"], [2, "💬 Dialog"], [3, "👥 Gespräch (3)"]], "spk");
-chips("acc", [["gb", "🇬🇧 British"], ["us", "🇺🇸 American"], ["mixed", "🌍 gemischt"]], "acc");
+F.acc = "gb"; /* immer britisches Englisch */
 chips("exam", [[false, "Aus – so oft hören, wie du willst"], [true, "An – nur 2× hören"]], "exam");
 $("ideas").innerHTML = IDEAS.map((t) => `<button class="chip" type="button">${t}</button>`).join("");
 $("ideas").onclick = (e) => { const b = e.target.closest(".chip"); if (b) { $("topic").value = b.textContent; LW.sfx.tap(); } };
@@ -179,14 +178,14 @@ function paintPlays() { $("plays").textContent = CUR.exam ? "Gehört: " + plays 
 const synth = window.speechSynthesis;
 let VOX = [], speaking = false, idx = 0, onlyLine = -1;
 const FEM = /female|woman|samantha|karen|serena|kate|moira|tessa|fiona|victoria|susan|zira|hazel|libby|sonia|aria|jenny|emma|amy|joanna|salli|kimberly|ava|allison|martha|shelley|sandy|flo|catherine|nicky|libby|maisie/i;
-const loadV = () => { VOX = synth ? synth.getVoices().filter((v) => /^en[-_]/i.test(v.lang)) : []; };
+const loadV = () => { VOX = synth ? LW.ukVoices() : []; }; /* nur britische Stimmen, natürlichste zuerst */
 if (synth) { loadV(); synth.onvoiceschanged = loadV; }
 function voiceFor(name) {
   const sp = (CUR.set.speakers || []), names = []; (CUR.set.script || []).forEach((t) => { if (!names.includes(t.speaker)) names.push(t.speaker); });
   const i = Math.max(0, names.indexOf(name)), g = ((sp.find((s) => s.name === name) || {}).gender) === "male" ? "male" : "female";
-  const acc = CUR.set.accent === "us" ? "en-US" : CUR.set.accent === "mixed" ? (i % 2 ? "en-US" : "en-GB") : "en-GB";
-  const pool = VOX.filter((v) => v.lang.replace("_", "-").startsWith(acc)).concat(VOX.filter((v) => !v.lang.replace("_", "-").startsWith(acc)));
-  const same = pool.filter((v) => (FEM.test(v.name) ? "female" : "male") === g);
+  const acc = "en-GB"; /* immer britisch */
+  const pool = VOX;
+  const same = pool.filter((v) => (FEM.test(v.name) || LW.ukFemale(v) ? "female" : "male") === g);
   const before = names.slice(0, i).filter((n) => (((sp.find((s) => s.name === n) || {}).gender) === "male" ? "male" : "female") === g).length;
   return { v: same[before % Math.max(1, same.length)] || pool[i % Math.max(1, pool.length)] || null, lang: acc };
 }

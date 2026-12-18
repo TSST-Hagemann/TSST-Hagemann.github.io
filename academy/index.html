@@ -281,7 +281,7 @@ footer .tip{display:inline-block;background:#fff;border-radius:18px;padding:12px
   <div class="ufo" aria-hidden="true">🛸</div>
   <div class="wrap">
     <div class="topbar">
-      <div class="snd"><button class="bgm" id="bgm" type="button" aria-pressed="false"><span class="eq" aria-hidden="true"><b></b><b></b><b></b></span>Sphärenklang</button><button class="sfx" id="sfx" type="button" aria-pressed="true">🔔 Effekte an</button></div>
+      <div class="snd"><button class="sfx" id="sfx" type="button" aria-pressed="true">🔔 Effekte an</button></div>
       <div class="progwrap">
         <button class="prog" id="prog" type="button" aria-expanded="false" aria-controls="progPanel">
           <span class="shine" aria-hidden="true"></span><i class="spk" aria-hidden="true">✦</i><i class="spk" aria-hidden="true">✦</i><i class="spk" aria-hidden="true">✧</i><i class="spk" aria-hidden="true">✦</i><i class="spk" aria-hidden="true">✧</i>
@@ -560,53 +560,6 @@ const paintSurface = () => { surfQ = false;
 const qSurface = () => { if (!surfQ) { surfQ = true; requestAnimationFrame(paintSurface); } };
 addEventListener("scroll", qSurface, { passive: true }); addEventListener("resize", qSurface);
 new MutationObserver(qSurface).observe($("grid"), { childList: true }); paintSurface();
-
-/* Sphärenklang – fröhlich & leise: sanfte Dur-Klangwolken (C–G–Am–F) + helle Glöckchen (Pentatonik) */
-let ac = null, bus = null, verb = null, bgmTimers = [], bgmOn = false;
-let bgmWanted = (() => { try { return localStorage.getItem("aca-bgm") === "1"; } catch (e) { return false; } })();
-const bgmBtn = $("bgm");
-function audioCtx() {
-  if (!ac) {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-    ac = new AC(); bus = ac.createGain(); bus.gain.value = 0; bus.connect(ac.destination);
-    verb = ac.createConvolver(); const len = ac.sampleRate * 3, ir = ac.createBuffer(2, len, ac.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
-    verb.buffer = ir; const vg = ac.createGain(); vg.gain.value = .6; verb.connect(vg).connect(bus);
-  }
-  if (ac.state === "suspended") ac.resume();
-  return ac;
-}
-function note(f, t0, dur, vol, type, atk) {
-  const o = ac.createOscillator(), g = ac.createGain(); o.type = type || "sine"; o.frequency.value = f;
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + (atk || .01)); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
-  o.connect(g); g.connect(bus); g.connect(verb); o.start(t0); o.stop(t0 + dur + .05);
-}
-const CHORDS = [[523.25, 659.25, 783.99], [493.88, 587.33, 783.99], [523.25, 659.25, 880], [523.25, 698.46, 880]];
-const BELLS = [1046.5, 1174.66, 1318.5, 1567.98, 1760, 2093];
-function startBgm() {
-  if (bgmOn || !audioCtx()) return; bgmOn = true;
-  const t = ac.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(.8, t + 1.5);
-  let ci = 0, bi = 2;
-  const chord = () => { if (!bgmOn) return; const t0 = ac.currentTime;
-    CHORDS[ci].forEach((f, k) => note(f, t0 + k * .18, 7, .011, "sine", 2.4));
-    CHORDS[ci].forEach((f, k) => note(f * 2, t0 + .4 + k * .22, 1.4, .007, "triangle", .01)); /* kleines Arpeggio */
-    ci = (ci + 1) % CHORDS.length; bgmTimers[0] = setTimeout(chord, 4800); };
-  const bell = () => { if (!bgmOn) return; const t0 = ac.currentTime;
-    bi = Math.max(0, Math.min(BELLS.length - 1, bi + [-2, -1, 1, 1, 2][Math.floor(Math.random() * 5)]));
-    note(BELLS[bi], t0, 1.8, .02, "sine", .006); note(BELLS[bi] * 2, t0, .6, .004, "sine", .004);
-    if (Math.random() < .3) { const j = Math.min(BELLS.length - 1, bi + 1); note(BELLS[j], t0 + .2, 1.6, .016, "sine", .006); }
-    bgmTimers[1] = setTimeout(bell, Math.random() < .2 ? 2600 + Math.random() * 1800 : 700 + Math.random() * 900); };
-  chord(); bgmTimers[1] = setTimeout(bell, 1200);
-}
-function stopBgm() { if (!bgmOn) return; bgmOn = false; bgmTimers.forEach(clearTimeout);
-  const t = ac.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(0, t + .8); }
-const paintBgm = () => bgmBtn.setAttribute("aria-pressed", bgmWanted);
-bgmBtn.onclick = () => { bgmWanted = !bgmWanted; try { localStorage.setItem("aca-bgm", bgmWanted ? "1" : "0"); } catch (e) {} paintBgm(); bgmWanted ? startBgm() : stopBgm(); };
-paintBgm();
-/* Browser erlauben Ton erst nach dem ersten Tippen – dann automatisch weiterspielen, wenn eingeschaltet */
-if (bgmWanted) { const go = () => { ["pointerdown", "keydown", "touchstart"].forEach((e) => removeEventListener(e, go, true)); if (bgmWanted) startBgm(); };
-  ["pointerdown", "keydown", "touchstart"].forEach((e) => addEventListener(e, go, true)); }
-addEventListener("pagehide", () => { if (bgmOn) stopBgm(); });
 
 /* QR-Code für den Beamer: …/academy/#qr */
 const URL0 = location.origin + "/academy/";
