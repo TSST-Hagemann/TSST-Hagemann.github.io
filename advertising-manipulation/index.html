@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  ÜBUNGSSEITEN-VORLAGE – Hinweis für Claude:
+  Eine einzige Datei, läuft ohne Server, ohne Konto, ohne Internet-Dienste (Fortschritt im Browser gespeichert).
+  ALLE Inhalte stehen im Block CONFIG weiter unten. Für eine neue Übungsseite normalerweise nur CONFIG austauschen
+  (Titel, Fach, Klasse, Themen, Aufgaben, Spickzettel, Texte) und die Farben in :root anpassen.
+  Die Beispielinhalte („Einheiten & Umrechnen“) sind nur ein Platzhalter – komplett ersetzen.
+  Details: ANLEITUNG-FUER-CLAUDE.txt
+-->
+<title>Advertising and Manipulation · Practice</title>
+<style>
+:root{
+  --bg:#f6f4ef;--card:#fff;--soft:#fbfaf7;--ink:#16161d;--mut:#64636c;--line:#e7e3da;--line2:#d8d3c7;
+  --acc:#c2255c;--acc2:#a61e4d;--accSoft:#fff0f6;--ok:#14855a;--okSoft:#e3f5ec;--bad:#c2410c;--badSoft:#fff0e6;
+  --gold:#b7791f;--goldSoft:#fff6df;--r:16px;
+  --serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+button{font:inherit;cursor:pointer;color:inherit}
+h1,h2,h3{font-family:var(--serif);letter-spacing:-.01em;margin:0}
+.wrap{width:min(1080px,calc(100% - 32px));margin:0 auto}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* App-Leiste: Level, XP, Serie, Abzeichen */
+.appbar{position:sticky;top:0;z-index:20;background:#f6f4efe8;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.appbarIn{display:flex;align-items:center;gap:12px;min-height:64px}
+.brand{font:700 18px var(--serif);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;font:600 12px var(--sans);color:var(--mut)}
+.hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.hudItem{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.hudItem b{font-weight:800}
+.lvlBar{width:60px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.lvlBar i{display:block;height:100%;background:var(--acc);width:0;transition:width .5s}
+
+/* Startbereich */
+.hero{padding:44px 0 10px}
+.eyebrow{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.hero h1{font-size:clamp(34px,5vw,54px);line-height:1.05;margin:8px 0 10px}
+.hero p{font-size:18px;color:var(--mut);max-width:640px;margin:0}
+.section{margin-top:34px}
+.section h2{font-size:26px;margin-bottom:4px}
+.section>p{margin:0 0 16px;color:var(--mut)}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.level{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:16px 18px;transition:.15s}
+.level:hover{transform:translateY(-1px);border-color:var(--line2)}
+.level.active{border-color:var(--acc);background:var(--accSoft)}
+.level b{display:block;font-size:18px}.level span{color:var(--mut);font-size:14px}
+.missions{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.mission{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;transition:.15s}
+.mission:hover{transform:translateY(-1px);border-color:var(--line2);box-shadow:0 6px 18px #0000000d}
+.mIcon{font-size:28px;width:44px;height:44px;display:grid;place-items:center;background:var(--soft);border-radius:12px}
+.mission b{display:block;font-size:16px}.mission small{color:var(--mut)}
+.ring{--p:0;width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring:after{content:attr(data-t);width:32px;height:32px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:11px;font-weight:800}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line2);background:var(--card);font-weight:700}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}.btn.primary:hover{background:var(--acc2)}
+.btn.ghost{background:transparent}
+
+/* Spiel */
+.game{scroll-margin-top:80px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;margin:28px 0;box-shadow:0 10px 30px #00000010}
+.gameHead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
+.gameHead h2{font-size:28px}.gameHead .meta{color:var(--mut);font-size:14px}
+.dots{display:flex;gap:6px;margin:4px 0 18px}.dots i{flex:1;height:7px;border-radius:9px;background:var(--line)}
+.dots i.ok{background:var(--ok)}.dots i.bad{background:#f0a37a}.dots i.now{background:var(--acc)}
+.promptCard{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:28px 22px;text-align:center}
+.typeTag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);background:var(--accSoft);border-radius:99px;padding:3px 10px;margin-bottom:12px}
+.prompt{font-size:22px;line-height:1.5}
+.blank{width:150px;font:inherit;font-size:20px;text-align:center;border:none;border-bottom:3px solid var(--acc);background:transparent;padding:2px 6px;outline:none}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:18px}
+.choice{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;text-align:left}
+.choice:hover{border-color:var(--line2)}.choice.sel{border-color:var(--acc);background:var(--accSoft)}
+.choice.right{border-color:var(--ok);background:var(--okSoft)}.choice.wrong{border-color:var(--bad);background:var(--badSoft)}
+.sortList{display:flex;flex-direction:column;gap:8px;max-width:460px;margin:16px auto 0}
+.sortItem{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 10px;text-align:left}
+.sortItem span{flex:1;font-weight:600}.sortItem button{border:1px solid var(--line);background:var(--soft);border-radius:8px;width:34px;height:30px}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.feedback{min-height:54px;margin-top:16px;border-radius:14px;padding:12px 16px;font-weight:600;display:none}
+.feedback.ok{display:block;background:var(--okSoft);color:var(--ok)}
+.feedback.bad{display:block;background:var(--badSoft);color:var(--bad)}
+.feedback.info{display:block;background:var(--goldSoft);color:var(--gold)}
+.feedback small{display:block;font-weight:500;color:var(--ink);margin-top:4px}
+.result{text-align:center;padding:10px 0}
+.stars{font-size:46px;letter-spacing:6px;margin:6px 0}
+.result h2{font-size:32px}.result p{color:var(--mut)}
+
+/* Abzeichen + Toast + Konfetti */
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.badge .e{font-size:30px}.badge b{display:block;font-size:14px}.badge small{color:var(--mut);font-size:12px}
+.badge.locked{opacity:.35;filter:grayscale(1)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;border-radius:14px;padding:12px 18px;font-weight:700;box-shadow:0 10px 30px #0004;transition:transform .35s;z-index:50}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.confetti{position:fixed;top:-12px;width:9px;height:14px;z-index:60;pointer-events:none;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}.pop{animation:pop .4s}
+
+/* Spickzettel */
+.cheat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
+.cheat h3{font-size:18px;margin:14px 0 6px}.cheat h3:first-child{margin-top:0}
+.cheat table{width:100%;border-collapse:collapse;font-size:15px}.cheat td,.cheat th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+.cheat th{background:var(--soft)}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:40px 0 30px}
+@media(max-width:720px){.levels{grid-template-columns:1fr}.hud .lbl{display:none}.game{padding:18px}.prompt{font-size:19px}.brand small{display:none}}
+@media print{.appbar,.hero,.section:not(.printMe),.game,footer,.tools,.noPrint{display:none!important}body{background:#fff}.cheat{border:none;padding:0}}
+</style>
+</head>
+<body>
+
+<header class="appbar"><div class="wrap appbarIn">
+  <div class="brand" id="brand">Practice<small></small></div>
+  <div class="hud">
+    <div class="hudItem" title="Your level">🎖️ <span class="lbl">Level</span> <b id="lvl">1</b><div class="lvlBar"><i id="lvlBar"></i></div></div>
+    <div class="hudItem" title="Experience points">⭐ <b id="xp">0</b><span class="lbl">XP</span></div>
+    <div class="hudItem" title="Correct answers in a row">🔥 <b id="streak">0</b></div>
+    <div class="hudItem" title="Badges">🏅 <b id="badgeCount">0</b></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section class="hero" id="hero">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1 id="title"></h1>
+    <p id="intro"></p>
+  </section>
+
+  <section class="section">
+    <h2>1 · Choose your level</h2>
+    <p>You can change the level at any time. Higher levels give more XP.</p>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <section class="section" id="missionSection">
+    <h2>2 · Choose a mission</h2>
+    <p>Each mission has <span id="roundLen">5</span> tasks. The ring shows your best result on this level.</p>
+    <div class="missions" id="missions"></div>
+    <div class="tools">
+      <button class="btn" id="cheatBtn">📄 Cheat sheet</button>
+      <button class="btn ghost" id="resetBtn">↺ Reset progress</button>
+    </div>
+  </section>
+
+  <section class="game" id="game" hidden aria-live="polite"></section>
+
+  <section class="section">
+    <h2>Your badges</h2>
+    <p>Collect them all!</p>
+    <div class="badges" id="badges"></div>
+  </section>
+
+  <section class="section printMe" id="cheatSection" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+      <h2 id="cheatTitle">Cheat sheet</h2>
+      <button class="btn noPrint" onclick="window.print()">🖨️ Print</button>
+    </div>
+    <div class="cheat" id="cheat"></div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   CONFIG – HIER alle Inhalte anpassen (Claude: nur diesen Block ersetzen)
+   Aufgabentypen:
+     {type:"gap",    q:"Text mit ___ Lücke", a:["Lösung","Alternative"], hint:"Tipp", explain:"Erklärung"}
+     {type:"choice", q:"Frage", options:["A","B","C"], a:0, hint:"…", explain:"…"}      (a = Index der richtigen Option)
+     {type:"truefalse", q:"Aussage", a:true, hint:"…", explain:"…"}
+     {type:"sort",   q:"Bringe in die richtige Reihenfolge", items:["1.","2.","3."], hint:"…", explain:"…"} (items in RICHTIGER Reihenfolge)
+   Jede Mission hat Aufgaben für die Stufen basis / standard / profi (je mind. so viele wie roundLength).
+   ===================================================================== */
+const CONFIG = {
+  storageKey: "tsst-hagemann-advertising-manipulation",
+  subject: "English · Year 12 · Berufliches Gymnasium Engineering",
+  title: "Advertising and Manipulation",
+  intro: "How do ads make us buy things – and when do they cross the line into manipulation? Train vocabulary, persuasion techniques and the language of ads. Your progress is saved on this device.",
+  teacher: "Hagemann · Technische Schulen Steinfurt",
+  roundLength: 5,
+  levels: {
+    basis:    {name:"Basic",    text:"Key words and ideas",          xp:10, icon:"🌱"},
+    standard: {name:"Standard", text:"Typical exam-style tasks",     xp:15, icon:"⚡"},
+    profi:    {name:"Pro",      text:"Tricky – think like an analyst", xp:20, icon:"🏆"}
+  },
+  missions: [
+    { id:"vocab", icon:"📢", title:"Words for Advertising", sub:"slogan · brand · target group",
+      basis:[
+        {type:"gap", q:"A short, catchy phrase that a company uses again and again is a ___.", a:["slogan"], hint:"Think of “Just do it.” or “I’m lovin’ it.”", explain:"A slogan is a short, memorable phrase linked to a brand."},
+        {type:"choice", q:"The people a company wants to sell its product to are the …", options:["target group","staff","shareholders"], a:0, hint:"Who is the ad aimed at?", explain:"The target group (or target audience) is the people an ad is made for."},
+        {type:"gap", q:"Bosch is a famous ___ of power tools.", a:["brand","make","manufacturer"], hint:"A company name you can recognise, often with a logo.", explain:"A brand is the name and image of a company or product."},
+        {type:"truefalse", q:"A billboard is a very big poster next to a road.", a:true, hint:"You see it when you drive or walk past.", explain:"Correct – billboards are large outdoor ads."},
+        {type:"choice", q:"An advert on TV or YouTube is also called a …", options:["commercial","receipt","newsletter"], a:0, hint:"It comes in the break of a programme.", explain:"A commercial is an advertisement on TV, radio or video platforms."},
+        {type:"gap", q:"A person who buys and uses products is a ___.", a:["consumer","customer","buyer"], hint:"It starts with “con…” or “cus…”.", explain:"Consumers (or customers) are the people who buy products."}
+      ],
+      standard:[
+        {type:"choice", q:"When a famous person recommends a product, this is called …", options:["an endorsement","a complaint","a warranty"], a:0, hint:"Celebrity ___.", explain:"A celebrity endorsement uses a famous person to promote a product."},
+        {type:"gap", q:"When a brand appears in a film or video on purpose, it is called product ___.", a:["placement"], hint:"The product is “placed” in the scene.", explain:"Product placement = a company pays to show its product in films, series or videos."},
+        {type:"truefalse", q:"A “claim” in an ad is a statement about what the product can do.", a:true, hint:"E.g. “cleans 2x better”.", explain:"Correct – a claim is what the ad says the product does or is."},
+        {type:"choice", q:"Which verb means “to make someone believe or do something”?", options:["persuade","prevent","produce"], a:0, hint:"Persuasive techniques …", explain:"To persuade someone = to convince them."},
+        {type:"gap", q:"The text in very small letters at the bottom of an ad is the small ___.", a:["print"], hint:"It is “printed” very small.", explain:"The small print (or fine print) often contains important conditions."},
+        {type:"sort", q:"Put the steps of an ad campaign in order.", items:["research the target group","develop the message and slogan","produce the ad","launch the campaign","measure the results"], hint:"First find out who you are talking to.", explain:"Research → message → production → launch → evaluation."}
+      ],
+      profi:[
+        {type:"choice", q:"“Greenwashing” means that a company …", options:["pretends to be more eco-friendly than it really is","paints its products green","recycles all of its waste"], a:0, hint:"It's about a false “green” image.", explain:"Greenwashing = giving a misleading impression of being environmentally friendly."},
+        {type:"gap", q:"Ads that are chosen for you based on your online data are called ___ ads.", a:["targeted","personalised","personalized"], hint:"They “aim” at you personally.", explain:"Targeted (personalised) ads use data such as age, location or search history."},
+        {type:"truefalse", q:"A USP (unique selling point) is what makes a product different from its competitors.", a:true, hint:"“Unique” = only this product has it.", explain:"Correct – the USP is the special feature that sets a product apart."},
+        {type:"choice", q:"An influencer doesn't say that a post is paid for. This is …", options:["deceptive","transparent","neutral"], a:0, hint:"Are the followers told the truth?", explain:"Hiding paid advertising is deceptive – posts must be marked as ads."},
+        {type:"gap", q:"Online design tricks that push users into decisions they don't really want are called dark ___.", a:["patterns"], hint:"Dark ___ – like a repeated design.", explain:"Dark patterns, e.g. hidden “cancel” buttons or pre-ticked boxes."},
+        {type:"sort", q:"Put the AIDA model in the right order.", items:["Attention","Interest","Desire","Action"], hint:"First the ad must be noticed, at the end you buy.", explain:"AIDA: Attention → Interest → Desire → Action."}
+      ]},
+    { id:"techniques", icon:"🎯", title:"Persuasion Techniques", sub:"bandwagon · fear · scarcity",
+      basis:[
+        {type:"choice", q:"“Join millions of happy customers!” – Which technique is this?", options:["bandwagon","fear appeal","humour"], a:0, hint:"Everybody is doing it …", explain:"Bandwagon: you should join the crowd."},
+        {type:"choice", q:"A famous footballer drinks an energy drink in the ad. Technique?", options:["celebrity endorsement","statistics","small print"], a:0, hint:"Who is in the ad?", explain:"Celebrity endorsement: we transfer our positive feelings about the star to the product."},
+        {type:"truefalse", q:"“Only 3 left – buy now!” uses scarcity: it makes you feel that products are running out.", a:true, hint:"Scarce = not much is left.", explain:"Correct – scarcity creates pressure to buy quickly."},
+        {type:"choice", q:"“9 out of 10 mechanics recommend this oil.” Technique?", options:["statistics / numbers","humour","plain folks"], a:0, hint:"Look at the numbers.", explain:"Statistics make a claim sound scientific – but who asked which mechanics?"},
+        {type:"truefalse", q:"An emotional appeal tries to make you feel something, e.g. happy, proud or afraid.", a:true, hint:"Emotion = feeling.", explain:"Correct – emotional appeals work with feelings, not facts."},
+        {type:"gap", q:"An ad that shows what bad things could happen if you don't buy the product uses a ___ appeal.", a:["fear"], hint:"It wants to make you afraid.", explain:"Fear appeal, e.g. “Is your data safe? Without our antivirus, hackers …”"}
+      ],
+      standard:[
+        {type:"choice", q:"“Ordinary workers like you trust our boots.” Technique?", options:["plain folks","snob appeal","scarcity"], a:0, hint:"Normal people, just like you.", explain:"Plain folks: the product is for normal, down-to-earth people."},
+        {type:"choice", q:"“For people who only accept the best.” Technique?", options:["snob appeal","bandwagon","fear appeal"], a:0, hint:"You are special – better than the rest.", explain:"Snob appeal: buying makes you part of an elite group."},
+        {type:"gap", q:"Words like “amazing”, “revolutionary” or “natural” that sound good but say little are glittering ___.", a:["generalities","generalisations","generalizations"], hint:"Glittering g…", explain:"Glittering generalities: positive but vague words without facts."},
+        {type:"truefalse", q:"A testimonial is when a “normal” customer tells you how good the product is.", a:true, hint:"“I tried it and I love it!”", explain:"Correct – testimonials use (real or acted) customer opinions."},
+        {type:"choice", q:"“Offer ends tonight at midnight!” mainly puts you under …", options:["time pressure","social pressure","no pressure at all"], a:0, hint:"Look at the clock.", explain:"Time pressure stops you from comparing prices calmly."},
+        {type:"choice", q:"A car ad shows a happy family on a sunny road trip. The main technique is …", options:["emotional appeal","statistics","fear appeal"], a:0, hint:"How does the picture make you feel?", explain:"Emotional appeal: freedom, family and happiness are linked to the car."}
+      ],
+      profi:[
+        {type:"choice", q:"“Helps reduce up to 99% of germs.” Why is this misleading?", options:["“helps” and “up to” make the claim weak and vague","99% is too low to matter","the ad doesn't name a colour"], a:0, hint:"Look at the small words before the number.", explain:"“Helps” and “up to” mean the result can be much lower than 99%."},
+        {type:"choice", q:"A drill ad says: “Professionals choose ProDrill.” No proof is given. This is …", options:["bandwagon/testimonial without evidence","a proven scientific fact","a legal warning"], a:0, hint:"Which professionals? How many?", explain:"It sounds like expert support, but there is no evidence."},
+        {type:"gap", q:"Words like “helps”, “up to” and “virtually” that make claims sound stronger than they are are called ___ words.", a:["weasel"], hint:"Named after a small, sneaky animal.", explain:"Weasel words let advertisers avoid a clear promise."},
+        {type:"truefalse", q:"Repeating a slogan again and again helps people remember the brand.", a:true, hint:"Think of jingles you can't get out of your head.", explain:"Correct – repetition builds brand awareness."},
+        {type:"choice", q:"A phone ad says “50% longer battery life!” but doesn't say compared to what. This is …", options:["an incomplete comparison","an honest test result","a testimonial"], a:0, hint:"Longer than WHAT?", explain:"Incomplete comparisons have no clear point of reference."},
+        {type:"sort", q:"Order the claims from weakest to strongest.", items:["may help to save energy","helps to save energy","saves energy","saves 30% energy (independent test)"], hint:"The more exact and proven, the stronger.", explain:"Vague modal → weasel word → general claim → exact, tested claim."}
+      ]},
+    { id:"spot", icon:"🕵️", title:"Spot the Manipulation", sub:"greenwashing · dark patterns · data",
+      basis:[
+        {type:"truefalse", q:"Everything an advert says has been tested and is always true.", a:false, hint:"Ads want to sell.", explain:"False – many claims are exaggerated, vague or unproven."},
+        {type:"truefalse", q:"Influencers often get money or free products for their posts.", a:true, hint:"How do influencers earn a living?", explain:"Correct – that's why paid posts must be marked."},
+        {type:"choice", q:"What should you check first in an online offer?", options:["the small print and the total price","the colour of the button","the number of emojis"], a:0, hint:"What will you really pay?", explain:"Conditions and extra costs are often in the small print."},
+        {type:"choice", q:"A car ad says “eco” but gives no numbers. What should you ask?", options:["How much fuel or CO₂ exactly?","What music is in the ad?","Who is the actor?"], a:0, hint:"Engineers want data.", explain:"Ask for measurable facts: consumption, emissions, test conditions."},
+        {type:"truefalse", q:"“#ad” or “sponsored” shows that a post is advertising.", a:true, hint:"It's a label.", explain:"Correct – these labels mark paid content."},
+        {type:"choice", q:"A “free” app shows lots of ads. How does the company earn money?", options:["with ads and your data","it doesn't earn any money","with your school grades"], a:0, hint:"If you don't pay, you are the product.", explain:"Free apps often earn money from advertising and user data."}
+      ],
+      standard:[
+        {type:"choice", q:"A timer says “Offer ends in 5:00”, but it starts again when you reload the page. This is …", options:["a fake scarcity trick","only a technical error","a fair offer"], a:0, hint:"Is the offer really ending?", explain:"Fake countdowns create false time pressure – a dark pattern."},
+        {type:"truefalse", q:"Greenwashing can include green colours, leaves and nature photos on a product that is not eco-friendly.", a:true, hint:"Pictures can lie too.", explain:"Correct – design alone can create a false green image."},
+        {type:"choice", q:"An e-bike ad: “Range up to 150 km”. What is the most important question?", options:["Under which conditions was this measured?","Is the bike available in red?","Is the slogan funny?"], a:0, hint:"Speed, weight, hills, temperature …", explain:"“Up to” values are usually measured under ideal conditions."},
+        {type:"gap", q:"When a “cheap” price grows at checkout because of extra fees, these are hidden ___.", a:["costs","fees","charges"], hint:"Money you didn't see at first.", explain:"Hidden costs, e.g. service fees or shipping added at the end."},
+        {type:"truefalse", q:"Targeted ads can use information about your age, location or search history.", a:true, hint:"Why do you see ads for things you just searched for?", explain:"Correct – that's how platforms personalise advertising."},
+        {type:"choice", q:"“Clinically proven” is printed on a shampoo, but there is no source. Best reaction?", options:["look for the study or source","believe it – it's on the bottle","buy two bottles"], a:0, hint:"Proven by whom?", explain:"A claim without a source cannot be checked."}
+      ],
+      profi:[
+        {type:"choice", q:"A power bank says “20,000 mAh”, but you can charge your phone fewer times than expected. A likely reason?", options:["the number is the internal cell capacity, not the usable output","a printing mistake","mAh is a unit of weight"], a:0, hint:"Think about voltage conversion (3.7 V → 5 V) and losses.", explain:"Rated capacity is measured at cell voltage; usable energy at 5 V is clearly lower."},
+        {type:"choice", q:"A cookie banner has a big green “Accept all” button and a tiny grey “Settings” link. This is …", options:["a dark pattern","good design for users","required by law"], a:0, hint:"Which choice is made easy – and for whom?", explain:"The design nudges you to accept – a classic dark pattern."},
+        {type:"truefalse", q:"In the EU, vague green claims like “eco-friendly” or “climate neutral” without proof are not allowed.", a:true, hint:"Think of new EU consumer protection rules.", explain:"Correct – an EU directive from 2024 bans general environmental claims without proof (rules apply since autumn 2026)."},
+        {type:"choice", q:"A laptop is advertised as “military-grade”. What does this mainly do?", options:["it sounds tough, but often has no clear standard behind it","it proves the laptop passed an official army test","it means only soldiers may buy it"], a:0, hint:"Which test exactly? Which parts?", explain:"Without naming the exact test and results, “military-grade” is mainly a marketing phrase."},
+        {type:"gap", q:"An influencer must clearly ___ that a post is paid advertising.", a:["say","show","state","disclose","mark","label","make clear"], hint:"Tell the followers openly.", explain:"Paid posts have to be clearly disclosed, e.g. with “Anzeige” / “#ad”."},
+        {type:"sort", q:"Put the steps for checking an advertising claim in order.", items:["read the claim carefully","find the exact numbers and conditions","look for an independent source or test","compare with other products","decide if the claim is fair"], hint:"Understand first, judge last.", explain:"Read → numbers → source → compare → evaluate."}
+      ]},
+    { id:"language", icon:"✍️", title:"The Language of Ads", sub:"imperatives · superlatives · analysis phrases",
+      basis:[
+        {type:"gap", q:"Ads often give orders (imperatives): “___ now and save 20%!”", a:["buy","order","shop"], hint:"What do they want you to do with money?", explain:"Imperatives like “Buy now!” tell you directly what to do."},
+        {type:"choice", q:"Which slogan uses a superlative?", options:["The fastest drill on the market","A fast drill","Drill faster"], a:0, hint:"Superlatives often end in “-est”.", explain:"“The fastest” is a superlative."},
+        {type:"gap", q:"Comparative: Our battery lasts ___ than the old one. (long)", a:["longer"], hint:"long → long…", explain:"long → longer → the longest."},
+        {type:"truefalse", q:"“Are you tired of slow Wi-Fi?” is a rhetorical question.", a:true, hint:"The ad doesn't really expect an answer.", explain:"Correct – rhetorical questions make you think “Yes, I am!”"},
+        {type:"choice", q:"Which adjective is typically used in ads to sound positive?", options:["reliable","broken","expensive"], a:0, hint:"Which word would you want on your product?", explain:"“Reliable” suggests quality you can trust."},
+        {type:"gap", q:"Superlative: This is the ___ helmet we have ever made. (safe)", a:["safest"], hint:"safe → safer → the …", explain:"safe → safer → the safest."}
+      ],
+      standard:[
+        {type:"gap", q:"Analysing an ad: “The ad is aimed ___ young drivers.”", a:["at"], hint:"aimed + preposition", explain:"to be aimed at someone."},
+        {type:"gap", q:"“The advert appeals ___ our wish to be successful.”", a:["to"], hint:"appeal + preposition", explain:"to appeal to something/someone."},
+        {type:"choice", q:"Which sentence is correct?", options:["The ad targets young engineers.","The ad targets to young engineers.","The ad is targeting at young engineers."], a:0, hint:"“target” needs no preposition.", explain:"to target someone – no “to” or “at”."},
+        {type:"choice", q:"“Stronger. Smarter. Safer.” Which language feature is this?", options:["rule of three (three comparatives)","questions","passive voice"], a:0, hint:"Count the words.", explain:"Three short parallel words are easy to remember – the rule of three."},
+        {type:"gap", q:"Words like “you” and “your” speak ___ to the reader (direct address).", a:["directly"], hint:"adjective “direct” → adverb …", explain:"Direct address makes the reader feel personally involved."},
+        {type:"truefalse", q:"“Up to 50% off” means that everything is half price.", a:false, hint:"What does “up to” really mean?", explain:"False – maybe only one product is 50% off, the rest much less."}
+      ],
+      profi:[
+        {type:"gap", q:"“Power. Precision. Performance.” – The repeated first sound is called ___.", a:["alliteration"], hint:"It starts with “alli…”.", explain:"Alliteration = repeating the first sound of words."},
+        {type:"choice", q:"Which sentence is a neutral analysis, not an opinion?", options:["The ad uses a celebrity to create trust.","The ad is totally stupid.","I would never buy this."], a:0, hint:"Describe what the ad does.", explain:"In an analysis you describe technique and effect objectively."},
+        {type:"gap", q:"“The ad tries to ___ viewers into believing that the product is eco-friendly.” (= to make them believe something false)", a:["trick","fool","deceive","manipulate","mislead"], hint:"Synonym of “fool”.", explain:"to trick / deceive someone into doing or believing something."},
+        {type:"choice", q:"“The ad looks modern. ___, it gives no real facts.” Choose the linking word.", options:["However","Therefore","For example"], a:0, hint:"The second sentence is a contrast.", explain:"“However” introduces a contrast."},
+        {type:"truefalse", q:"A “call to action” is the part of an ad that tells you what to do next, e.g. “Visit our website!”", a:true, hint:"Action = do something.", explain:"Correct – the call to action is usually at the end of an ad."},
+        {type:"sort", q:"Put the parts of an ad analysis in a logical order.", items:["Introduction: product, brand, medium","Target group","Techniques and language with examples","Effect on the viewer","Conclusion: your evaluation"], hint:"Your own opinion comes last.", explain:"Introduction → target group → techniques → effect → evaluation."}
+      ]}
+  ],
+  cheatsheet: [
+    {title:"Persuasion techniques", rows:[
+      ["Bandwagon","“Everybody uses it – join them!”"],
+      ["Celebrity endorsement","A star promotes the product."],
+      ["Testimonial","A “normal” customer says it's great."],
+      ["Emotional appeal","Happiness, pride, freedom, love …"],
+      ["Fear appeal","“What if your data gets stolen?”"],
+      ["Scarcity / time pressure","“Only 3 left!” · “Ends tonight!”"],
+      ["Snob appeal","“For those who want the best.”"],
+      ["Plain folks","“For ordinary people like you.”"],
+      ["Statistics","“9 out of 10 experts …”"],
+      ["Glittering generalities","amazing, revolutionary, natural – no facts"],
+      ["Weasel words","helps, up to, virtually, may"]]},
+    {title:"Red flags: manipulation", rows:[
+      ["Greenwashing","Fake eco image (green colours, leaves, “eco”)."],
+      ["Hidden costs","Fees added at checkout."],
+      ["Small print","Important conditions in tiny letters."],
+      ["Dark patterns","Design tricks: fake timers, hidden “cancel”, pre-ticked boxes."],
+      ["Hidden influencer ads","Paid posts without “#ad” / “Anzeige”."],
+      ["Targeted ads","Ads based on your data and search history."],
+      ["Incomplete comparison","“50% better!” – better than what?"]]},
+    {title:"Language of ads", rows:[
+      ["Imperative","Buy now! · Discover more!"],
+      ["Comparative / superlative","faster · the fastest"],
+      ["Rhetorical question","Tired of slow Wi-Fi?"],
+      ["Direct address","you, your"],
+      ["Alliteration","Power. Precision. Performance."],
+      ["Rule of three","Stronger. Smarter. Safer."],
+      ["Call to action","Visit our website! · Order today!"]]},
+    {title:"Useful phrases for analysis", rows:[
+      ["Target group","The ad is aimed at … / targets …"],
+      ["Technique","The ad uses … to … / It appeals to …"],
+      ["Effect","This creates the impression that … / makes viewers feel …"],
+      ["Contrast","However, … / On the other hand, …"],
+      ["Evaluation","In my opinion, the ad is (not) manipulative because …"]]},
+    {title:"Check a claim – 4 questions", rows:[
+      ["1. What exactly?","Which numbers, units, conditions?"],
+      ["2. Compared to what?","Older model, competitor, nothing?"],
+      ["3. Who says so?","Independent test or the company itself?"],
+      ["4. What is missing?","Small print, extra costs, test conditions?"]]}
+  ],
+  wrongMsgs: ["Not quite – check the hint!","Almost! Try again.","No problem – mistakes help you learn.","Not yet – you can do it!","Read the task again carefully."],
+  rightMsgs: ["Correct! 🎉","Great job! 💪","Exactly! ✅","Well done! ⭐","Spot on! 🎯"],
+  levelNames: ["Newcomer","Ad Spotter","Critical Consumer","Ad Detective","Marketing Analyst","Manipulation Expert","Legend"]
+};
+/* ===================== Ende CONFIG – ab hier Technik ===================== */
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s).toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/(\d)\s+(?=\d{3}\b)/g,'$1').replace(/,/g,'.');
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const BADGES=[
+  {id:"first",e:"🌱",n:"First hit",d:"First correct answer"},
+  {id:"streak5",e:"🔥",n:"Hot streak",d:"5 correct in a row"},
+  {id:"streak10",e:"🚀",n:"Unstoppable",d:"10 correct in a row"},
+  {id:"perfect",e:"💎",n:"Flawless",d:"A mission with no mistakes"},
+  {id:"allBasis",e:"🧩",n:"Solid basics",d:"All missions on Basic"},
+  {id:"profi",e:"🏆",n:"Pro",d:"A Pro mission completed"},
+  {id:"xp500",e:"⭐",n:"500 XP",d:"500 experience points"},
+  {id:"master",e:"👑",n:"Masterpiece",d:"All missions on all levels"}
+];
+const fresh={xp:0,level:"basis",done:{},badges:{},bestStreak:0};
+let state;try{state={...fresh,...JSON.parse(localStorage.getItem(CONFIG.storageKey)||"{}")}}catch(e){state={...fresh}}
+let streak=0, run=null;
+function save(){try{localStorage.setItem(CONFIG.storageKey,JSON.stringify(state))}catch(e){}updateHud()}
+
+function lvlInfo(xp){const per=100;const l=Math.floor(xp/per)+1;return{l,pct:(xp%per)/per*100,name:CONFIG.levelNames[Math.min(l-1,CONFIG.levelNames.length-1)]}}
+function updateHud(){
+  const i=lvlInfo(state.xp);$("#lvl").textContent=i.l;$("#lvlBar").style.width=i.pct+"%";
+  $("#lvl").parentElement.title="Level "+i.l+" · "+i.name;
+  $("#xp").textContent=state.xp;$("#streak").textContent=streak;
+  $("#badgeCount").textContent=Object.keys(state.badges).length;renderBadges();
+}
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("show"),2600)}
+function confetti(n=60){const c=["#4b3fd9","#14855a","#f5b301","#e8457a","#2f8bff"];for(let i=0;i<n;i++){const d=document.createElement("i");d.className="confetti";d.style.left=Math.random()*100+"vw";d.style.background=pick(c);d.style.animationDelay=Math.random()*.5+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}}
+function award(id){if(state.badges[id])return;state.badges[id]=Date.now();const b=BADGES.find(x=>x.id===id);toast("New badge: "+b.e+" "+b.n);confetti(40);save()}
+
+function renderStart(){
+  document.title=CONFIG.title+" · Practice";
+  $("#brand").innerHTML=esc(CONFIG.title)+"<small>"+esc(CONFIG.subject)+"</small>";
+  $("#eyebrow").textContent=CONFIG.subject;$("#title").textContent=CONFIG.title;$("#intro").textContent=CONFIG.intro;
+  $("#roundLen").textContent=CONFIG.roundLength;
+  $("#footer").textContent=CONFIG.teacher+" · "+CONFIG.subject;
+  $("#levels").innerHTML=Object.entries(CONFIG.levels).map(([k,v])=>`<button class="level ${state.level===k?'active':''}" data-l="${k}"><b>${v.icon} ${esc(v.name)}</b><span>${esc(v.text)} · +${v.xp} XP</span></button>`).join("");
+  document.querySelectorAll(".level").forEach(b=>b.onclick=()=>{state.level=b.dataset.l;save();renderStart()});
+  $("#missions").innerHTML=CONFIG.missions.map(m=>{const p=state.done[m.id+"-"+state.level]||0;return `<button class="mission" data-m="${m.id}"><span class="mIcon">${m.icon}</span><span><b>${esc(m.title)}</b><small>${esc(m.sub||"")}</small></span><span class="ring" style="--p:${p}" data-t="${p}%"></span></button>`}).join("");
+  document.querySelectorAll(".mission").forEach(b=>b.onclick=()=>startMission(b.dataset.m));
+  $("#cheatTitle").textContent="Cheat sheet · "+CONFIG.title;
+  $("#cheat").innerHTML=CONFIG.cheatsheet.map(s=>`<h3>${esc(s.title)}</h3><table>${s.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`).join("");
+  updateHud();
+}
+function renderBadges(){$("#badges").innerHTML=BADGES.map(b=>`<div class="badge ${state.badges[b.id]?'':'locked'}"><div class="e">${b.e}</div><b>${b.n}</b><small>${b.d}</small></div>`).join("")}
+
+function startMission(id){
+  const m=CONFIG.missions.find(x=>x.id===id);const pool=m[state.level]||[];
+  run={m,qs:shuffle(pool).slice(0,CONFIG.roundLength),i:0,results:[],tries:0,hint:false};
+  $("#game").hidden=false;showQ();$("#game").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function header(){const lv=CONFIG.levels[state.level];return `<div class="gameHead"><div><div class="meta">${run.m.icon} ${esc(lv.name)} · Task ${run.i+1} of ${run.qs.length}</div><h2>${esc(run.m.title)}</h2></div><button class="btn ghost" id="quit">✕ Quit</button></div><div class="dots">${run.qs.map((_,k)=>`<i class="${k<run.i?(run.results[k]?'ok':'bad'):k===run.i?'now':''}"></i>`).join("")}</div>`}
+const TYPE={gap:"Fill the gap",choice:"Choose",truefalse:"True or false?",sort:"Put in order"};
+function showQ(){
+  const q=run.qs[run.i];run.tries=0;run.hint=false;run.sel=null;
+  let body="";
+  if(q.type==="gap"){const parts=esc(q.q).split("___");body=`<div class="prompt">${parts[0]}<input class="blank" id="ans" autocomplete="off" aria-label="Answer" spellcheck="false">${parts[1]||""}</div>`}
+  else if(q.type==="choice"){run.order=shuffle(q.options.map((o,k)=>k));body=`<div class="prompt">${esc(q.q)}</div><div class="choices">${run.order.map(k=>`<button class="choice" data-k="${k}">${esc(q.options[k])}</button>`).join("")}</div>`}
+  else if(q.type==="truefalse"){body=`<div class="prompt">${esc(q.q)}</div><div class="choices"><button class="choice" data-k="1">✔ True</button><button class="choice" data-k="0">✘ False</button></div>`}
+  else if(q.type==="sort"){run.cur=shuffle(q.items);if(run.cur.join()===q.items.join())run.cur.reverse();body=`<div class="prompt">${esc(q.q)}</div><div class="sortList" id="sortList"></div>`}
+  $("#game").innerHTML=header()+`<div class="promptCard"><span class="typeTag">${TYPE[q.type]}</span>${body}</div><div class="feedback" id="fb"></div><div class="actions"><button class="btn" id="hintBtn">💡 Hint</button><button class="btn primary" id="check">Check</button></div>`;
+  $("#quit").onclick=()=>{$("#game").hidden=true;renderStart()};
+  $("#hintBtn").onclick=()=>{run.hint=true;fb("info","💡 "+esc(q.hint||"Read the task again carefully."))};
+  $("#check").onclick=check;
+  if(q.type==="gap"){const a=$("#ans");a.focus();a.onkeydown=e=>{if(e.key==="Enter")check()}}
+  if(q.type==="choice"||q.type==="truefalse")document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{document.querySelectorAll(".choice").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");run.sel=+b.dataset.k});
+  if(q.type==="sort")drawSort();
+}
+function drawSort(){$("#sortList").innerHTML=run.cur.map((t,k)=>`<div class="sortItem"><b>${k+1}.</b><span>${esc(t)}</span><button data-k="${k}" data-d="-1" aria-label="move up">▲</button><button data-k="${k}" data-d="1" aria-label="move down">▼</button></div>`).join("");
+  document.querySelectorAll(".sortItem button").forEach(b=>b.onclick=()=>{const k=+b.dataset.k,j=k+ +b.dataset.d;if(j<0||j>=run.cur.length)return;[run.cur[k],run.cur[j]]=[run.cur[j],run.cur[k]];drawSort()})}
+function fb(cls,html){const el=$("#fb");el.className="feedback "+cls;el.innerHTML=html}
+function isRight(q){
+  if(q.type==="gap"){const v=norm($("#ans").value);if(!v)return null;return q.a.some(x=>norm(x)===v)}
+  if(q.type==="choice"){if(run.sel===null)return null;return run.sel===q.a}
+  if(q.type==="truefalse"){if(run.sel===null)return null;return (run.sel===1)===q.a}
+  if(q.type==="sort")return run.cur.join("|")===q.items.join("|");
+}
+function solution(q){return q.type==="gap"?q.a[0]:q.type==="choice"?q.options[q.a]:q.type==="truefalse"?(q.a?"True":"False"):q.items.join(" → ")}
+function check(){
+  const q=run.qs[run.i];const r=isRight(q);
+  if(r===null){fb("info","Please type or choose an answer first.");return}
+  run.tries++;
+  if(r){
+    streak++;state.bestStreak=Math.max(state.bestStreak,streak);
+    let gain=CONFIG.levels[state.level].xp;if(run.tries>1||run.hint)gain=Math.round(gain/2);if(streak>=3)gain+=5;
+    state.xp+=gain;run.results[run.i]=run.tries===1;
+    fb("ok",pick(CONFIG.rightMsgs)+` <span style="float:right">+${gain} XP${streak>=3?" · 🔥 Streak!":""}</span><small>${esc(q.explain||"")}</small>`);
+    award("first");if(streak>=5)award("streak5");if(streak>=10)award("streak10");if(state.xp>=500)award("xp500");
+    $("#xp").parentElement.classList.remove("pop");void $("#xp").offsetWidth;$("#xp").parentElement.classList.add("pop");
+    save();next();
+  }else{
+    streak=0;updateHud();
+    if(run.tries<2){fb("bad",esc(pick(CONFIG.wrongMsgs))+`<small>💡 ${esc(q.hint||"")}</small>`);
+      if(q.type==="choice"||q.type==="truefalse"){document.querySelectorAll(".choice.sel").forEach(b=>{b.classList.add("wrong");b.classList.remove("sel")});run.sel=null}}
+    else{run.results[run.i]=false;fb("bad",`The answer is: <b>${esc(solution(q))}</b><small>${esc(q.explain||"")}</small>`);
+      if(q.type==="choice"||q.type==="truefalse")document.querySelectorAll(".choice").forEach(b=>{const k=+b.dataset.k;if(q.type==="choice"?k===q.a:(k===1)===q.a)b.classList.add("right")});
+      next()}
+  }
+}
+function next(){const b=$("#check");b.textContent=run.i+1<run.qs.length?"Next →":"Results";$("#hintBtn").hidden=true;
+  b.onclick=()=>{run.i++;run.i<run.qs.length?showQ():finish()};b.focus()}
+function finish(){
+  const ok=run.results.filter(Boolean).length,n=run.qs.length,pct=Math.round(ok/n*100);
+  const key=run.m.id+"-"+state.level;state.done[key]=Math.max(state.done[key]||0,pct);
+  if(pct===100)award("perfect");if(state.level==="profi"&&pct>=60)award("profi");
+  if(CONFIG.missions.every(m=>(state.done[m.id+"-basis"]||0)>=60))award("allBasis");
+  if(CONFIG.missions.every(m=>Object.keys(CONFIG.levels).every(l=>(state.done[m.id+"-"+l]||0)>=60)))award("master");
+  save();const stars=pct>=90?3:pct>=60?2:pct>=30?1:0;if(stars>=2)confetti();
+  const msg=stars===3?"Excellent!":stars===2?"Well done!":stars===1?"A good start – practise again!":"Don't give up – check the cheat sheet and try again.";
+  $("#game").innerHTML=`<div class="result"><div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><h2>${msg}</h2><p>${ok} of ${n} correct on the first try · Level ${lvlInfo(state.xp).l} (${esc(lvlInfo(state.xp).name)})</p><div class="actions"><button class="btn primary" id="again">↻ Try again</button><button class="btn" id="back">Other mission</button></div></div>`;
+  $("#again").onclick=()=>startMission(run.m.id);$("#back").onclick=()=>{$("#game").hidden=true;renderStart();$("#missionSection").scrollIntoView({behavior:"smooth"})};
+}
+$("#cheatBtn").onclick=()=>{const s=$("#cheatSection");s.hidden=!s.hidden;if(!s.hidden)s.scrollIntoView({behavior:"smooth"})};
+$("#resetBtn").onclick=()=>{if(confirm("Do you really want to delete all your progress?")){state={...fresh};streak=0;save();renderStart()}};
+renderStart();
+</script>
+</body>
+</html>
