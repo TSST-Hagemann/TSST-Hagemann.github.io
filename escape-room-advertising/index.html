@@ -2133,6 +2133,10 @@ const Voice={on:true,
   FEMALE:/female|zira|hazel|susan|samantha|karen|moira|tessa|victoria|fiona|serena|kate|libby|sonia|aria|jenny|emma|ava|michelle|catherine|natasha|clara|heera|linda|eva|martha|allison|joanna|salli|kimberly|ivy|amy|^Google US English$/i,
   // accent: British or American first, other English accents only as a last resort, never Indian English (e.g. iPad "Rishi")
   okLang(v){return /^en/i.test(v.lang)&&!/^en[-_]IN/i.test(v.lang)&&!/rishi|veena|ravi|heera|hemant|kalpana|neerja|prabhat/i.test(v.name);},
+  // Sir Reginald: a natural BRITISH male voice first (Edge "Natural" en-GB, Google UK English Male, Apple Daniel/Arthur)
+  GB:[/Microsoft (Ryan|Thomas|Elliot|Alfie|Ethan|Noah|Oliver) Online.*Natural/i,/Natural.*(Ryan|Thomas|Elliot|Alfie|Ethan|Noah)/i,/Google UK English Male/i,/^Daniel/i,/^Arthur/i,/^Oliver/i,/^Malcolm/i,/Microsoft George/i],
+  gent(){let vs=[];try{vs=speechSynthesis.getVoices();}catch(e){}const gb=vs.filter(v=>/^en[-_]GB/i.test(v.lang)&&this.okLang(v)&&!this.FEMALE.test(v.name));
+    for(const r of this.GB){const v=gb.find(v=>r.test(v.name));if(v)return v;}return this.male();},
   male(skip){let vs=[];try{vs=speechSynthesis.getVoices();}catch(e){}const en=vs.filter(v=>this.okLang(v)&&!this.FEMALE.test(v.name));
     for(const pass of [/^en[-_](GB|US)/i,/./]){const pool=en.filter(v=>pass.test(v.lang));
       for(const r of this.MALE){const v=pool.find(v=>r.test(v.name)&&v!==skip);if(v)return v;}}return null;},
@@ -2142,17 +2146,16 @@ const Voice={on:true,
     if(!this.on||!text||!("speechSynthesis" in window)){if(cb)setTimeout(fin,String(text||"").length*55+1200);return;}
     if(cb)setTimeout(fin,String(text).length*95+3500); // safety net if the browser never reports the end
     try{speechSynthesis.cancel();
-    role=role||"baron";const baronV=this.male();let v=role!=="baron"?(this.male(baronV)||baronV):baronV;
-    const natural=v&&/natural|google/i.test(v.name);
-    // Baron: deep, slow and nasty · Marco: warm, normal · words: clear
-    const cfg={baron:{pitch:natural?0.55:0.4,rate:0.86},mehmet:{pitch:0.95,rate:0.95},word:{pitch:0.9,rate:0.8},narr:{pitch:1,rate:0.95},kid:{pitch:1.25,rate:1.02}}[role]||{pitch:1,rate:0.95};
-    if(!v){let vs=[];try{vs=speechSynthesis.getVoices();}catch(e){}v=vs.find(x=>/^en[-_]GB/i.test(x.lang)&&this.okLang(x))||vs.find(x=>/^en[-_]US/i.test(x.lang)&&this.okLang(x))||vs.find(x=>this.okLang(x))||null;if(role==="baron")cfg.pitch=0.1;else cfg.pitch=Math.min(cfg.pitch,0.6);}
-    const t=role==="baron"?text.replace(/\bHa!/g,"Hah!").replace(/Ha ha!/g,"Hah hah hah!").replace(/Hee hee/g,"Heh heh heh"):text;
+    role=role||"baron";const baronV=this.gent();let v=role!=="baron"?(this.male(baronV)||baronV):baronV;
+    // Sir Reginald: his real voice, only a touch lower and a little slower – no robot effect · Mr Penn: warm, normal · words: clear
+    const cfg={baron:{pitch:0.9,rate:0.93},mehmet:{pitch:1,rate:0.97},word:{pitch:1,rate:0.85},narr:{pitch:1,rate:0.97},kid:{pitch:1.1,rate:1.02}}[role]||{pitch:1,rate:0.97};
+    if(!v){let vs=[];try{vs=speechSynthesis.getVoices();}catch(e){}v=vs.find(x=>/^en[-_]GB/i.test(x.lang)&&this.okLang(x))||vs.find(x=>/^en[-_]US/i.test(x.lang)&&this.okLang(x))||vs.find(x=>this.okLang(x))||null;if(role==="baron")cfg.pitch=0.8;}
+    const t=text.replace(/\*/g,"").replace(/#ad\b/g,"hashtag ad");
     const u=new SpeechSynthesisUtterance(t.replace(/–/g,",").replace(/…/g,"..."));if(v){u.voice=v;u.lang=v.lang;}else u.lang="en-GB";u.pitch=cfg.pitch;u.rate=cfg.rate;
     u.onstart=()=>{Music.duck(true);setTimeout(wakeAudio,300);};u.onend=u.onerror=e=>{Music.duck(false);setTimeout(wakeAudio,50);if(e&&e.type==="error"&&e.error==="interrupted")return;setTimeout(fin,350);};const go=()=>{try{speechSynthesis.speak(u);}catch(e){}};if(sync)go();else setTimeout(go,60);}catch(e){}},
   word(w){const on=this.on;this.on=true;this.speak(w,"word");this.on=on;},
   stop(){try{if("speechSynthesis" in window)speechSynthesis.cancel();}catch(e){}Music.duck(false);},
-  name(){const v=this.male();return v?v.name:"keine Männerstimme gefunden – Ersatzstimme wird tiefer gestellt";}
+  name(){const v=this.gent();return v?v.name+" ("+v.lang+")":"keine britische Männerstimme gefunden – das Gerät nimmt seine englische Standardstimme";}
 };
 try{if("speechSynthesis" in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{};}}catch(e){}
 
