@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><script src="/lib/lw-gate.js?v=2" data-mode="all"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Neues Passwort · Ms Hagemann's Galaxy</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#e8f3ff,#f8f4ec 60%,#f4ede0);color:#14223a;font:17px/1.55 system-ui,sans-serif;padding:24px 16px 60px}
+main{max-width:560px;margin:0 auto}
+a{color:#7a5226;font-weight:700}
+h1{font-size:30px;line-height:1.2;color:#16284a;margin:22px 0 6px}
+.card{background:#fff;border:1px solid #e3d9c8;border-radius:22px;padding:22px;margin-top:18px;box-shadow:0 10px 30px rgba(22,40,74,.08)}
+label{display:block;font-weight:700;margin:0 0 6px}
+input[type=password],input[type=text]{width:100%;font:inherit;font-size:19px;padding:12px 14px;border:2px solid #cfc4b0;border-radius:14px;margin-bottom:16px}
+.show{display:flex;gap:9px;align-items:center;font-weight:400;margin-bottom:16px}.show input{width:20px;height:20px}
+button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:13px 24px;background:#16284a;color:#fff;cursor:pointer}
+button:hover{background:#7a5226}:focus-visible{outline:3px solid #d8932f;outline-offset:2px}
+.err{color:#a32014;font-weight:700;margin:0 0 14px}.hint{color:#4d596b;font-size:15.5px;margin:0 0 16px}
+code{display:block;word-break:break-all;background:#f4efe6;border-radius:12px;padding:12px;margin:8px 0 14px;font-size:15px;user-select:all}
+</style></head>
+<body><main>
+<a href="/">← Ms Hagemann's Galaxy</a>
+<h1>Neues Passwort festlegen</h1>
+<p>Dein Passwort bleibt auf diesem Gerät. Die Seite macht daraus eine Prüfsumme, und nur die schickst du Claude.</p>
+<form class="card" id="f" autocomplete="off">
+<label for="a">Neues Passwort</label><input id="a" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" aria-describedby="h">
+<p class="hint" id="h">Mindestens 14 Zeichen, am besten vier zufällige Wörter hintereinander. Nimm kein Passwort, das du schon woanders benutzt.</p>
+<label for="b">Neues Passwort wiederholen</label><input id="b" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false">
+<label class="show"><input type="checkbox" id="s"> Passwort anzeigen</label>
+<p class="err" id="e" role="alert" hidden></p>
+<button type="submit">Prüfsumme erstellen</button>
+</form>
+<section class="card" id="r" hidden>
+<b>Deine Prüfsumme</b><code id="c"></code>
+<button type="button" id="k">Kopieren</button> <span id="m" role="status"></span>
+<p style="margin-bottom:0">Schreib dir das neue Passwort jetzt auf. Füge die Prüfsumme dann im Chat bei Claude ein. Erst wenn Claude sie eingetragen hat, gilt das neue Passwort.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,"0")).join("");
+$("s").onchange=()=>{$("a").type=$("b").type=$("s").checked?"text":"password"};
+$("a").oninput=$("b").oninput=()=>{$("r").hidden=true;$("e").hidden=true};
+$("f").onsubmit=async ev=>{ev.preventDefault();const p=$("a").value;$("r").hidden=true;$("m").textContent="";
+ const err=p!==p.trim()?"Bitte ohne Leerzeichen am Anfang und Ende.":p.length<14?"Das Passwort braucht mindestens 14 Zeichen.":p!==$("b").value?"Die beiden Passwörter sind nicht gleich.":"";
+ $("e").textContent=err;$("e").hidden=!err;if(err)return;
+ $("c").textContent=await sha("lw-gate-check:"+await sha("lw-gate:"+p));$("r").hidden=false;$("r").scrollIntoView({block:"nearest"})};
+$("k").onclick=async()=>{try{await navigator.clipboard.writeText($("c").textContent);$("m").textContent="Kopiert ✓"}catch(e){$("m").textContent="Bitte markieren und mit Strg+C kopieren."}};
+</script></body></html>
